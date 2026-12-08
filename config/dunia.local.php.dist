@@ -1,0 +1,37 @@
+<?php
+
+/**
+ * Contoh pengaturan Dunia AdeMS. Salin ke config/autoload/dunia.local.php di folder inti Dapur (file itu diabaikan Git),
+ * isi kata sandinya sendiri, lalu batasi izinnya seperti database.local.php (mis. grup web server, 640).
+ *
+ * Data kurs disimpan di database TERSENDIRI yang dipakai bersama beberapa instalasi (mis. tes dan live):
+ * - 'database'       koneksi BACA untuk website (akun yang hanya punya SELECT);
+ * - 'database_tulis' koneksi PENULIS untuk `vendor/bin/dunia pasang` dan `vendor/bin/dunia kurs` (jadwal tugas).
+ *   Boleh dihapus bila sama dengan 'database'. Sebaiknya hanya ada di instalasi yang menjalankan jadwal tugas kurs.
+ */
+
+declare(strict_types=1);
+
+return [
+    'dunia' => [
+        'database' => [
+            'driver'   => 'Pdo_Pgsql',
+            'hostname' => '127.0.0.1',
+            'port'     => 5432,
+            'database' => 'nama_database_dunia',
+            'username' => 'akun_baca',
+            'password' => '',
+        ],
+        'database_tulis' => [
+            'driver'   => 'Pdo_Pgsql',
+            'hostname' => '127.0.0.1',
+            'port'     => 5432,
+            'database' => 'nama_database_dunia',
+            'username' => 'akun_penulis',
+            'password' => '',
+        ],
+        // 'awalan_tabel' => '',
+        // 'frankfurter'  => 'https://api.frankfurter.dev/v1',
+        // 'batas_waktu'  => 20,
+    ],
+];
