@@ -6,11 +6,12 @@
  *
  *   vendor/bin/dunia info
  *   vendor/bin/dunia pasang [--periksa] [--ya]
- *   vendor/bin/dunia kurs [--tanggal=YYYY-MM-DD] [--hari=N]
+ *   vendor/bin/dunia kurs [--tanggal=YYYY-MM-DD] [--hari=N] [--ulang]
  *   vendor/bin/dunia hitung <jumlah> <dari> <ke> [--tanggal=YYYY-MM-DD]
  *
- * kurs: ambil kurs harian dari internet lalu simpan di database Dunia. Cocok dijalankan sekali sehari oleh jadwal tugas
- * server (cron), sesudah kurs acuan terbit (sekitar pukul 22.00 WIB), dengan --hari=7 agar hari yang terlewat ikut terisi.
+ * kurs: ambil kurs harian dari Bank Indonesia dan Frankfurter (Bank Sentral Eropa) lalu simpan di database Dunia. Cocok
+ * dijalankan sekali sehari oleh jadwal tugas server (cron), sesudah kedua kurs terbit (sekitar pukul 22.00 WIB), dengan
+ * --hari=7 agar hari yang terlewat ikut terisi.
  */
 
 declare(strict_types=1);
@@ -18,8 +19,6 @@ declare(strict_types=1);
 use AdeMS\Dunia\DaftarMataUang;
 use AdeMS\Dunia\Pengaturan;
 use AdeMS\Dunia\Perintah;
-use AdeMS\Dunia\Sumber\Frankfurter;
-use AdeMS\Dunia\Sumber\KlienBiasa;
 
 $autoload = $GLOBALS['_composer_autoload_path'] ?? dirname(__DIR__, 3) . '/autoload.php';
 require $autoload;
@@ -40,4 +39,4 @@ $tanya = stream_isatty(STDIN) ? static function (string $pertanyaan): string {
     return (string) fgets(STDIN);
 } : null;
 
-exit((new Perintah($atur, new DaftarMataUang(), new Frankfurter(new KlienBiasa($atur->batasWaktu), $atur->frankfurter), $tanya))->jalankan(array_slice($argv, 1)));
+exit((new Perintah($atur, new DaftarMataUang(), $atur->sumberKurs(), $tanya))->jalankan(array_slice($argv, 1)));
