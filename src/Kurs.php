@@ -147,6 +147,25 @@ final class Kurs
     }
 
     /**
+     * Tanggal kurs terbaru per sumber (mis. untuk `php dapur periksa`).
+     *
+     * @return array<string, string> sumber => 'YYYY-MM-DD'
+     */
+    public function terbaruPerSumber(): array
+    {
+        if (! $this->tersedia()) {
+            return [];
+        }
+        $hasil = [];
+        foreach ($this->baris('SELECT sumber, MAX(tanggal) AS t FROM ' . $this->q() . ' GROUP BY sumber') as $b) {
+            $hasil[(string) $b['sumber']] = substr((string) $b['t'], 0, 10);
+        }
+        uksort($hasil, static fn (string $a, string $b): int => self::urutan($a) <=> self::urutan($b));
+
+        return $hasil;
+    }
+
+    /**
      * Kurs terbaru semua mata uang yang tersimpan.
      *
      * @return array<string, array{nilai: float, tanggal: string, sumber: string}> kode => kurs ke rupiah
