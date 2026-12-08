@@ -67,6 +67,13 @@ final class DuniaTest extends TestCase
         self::assertSame('2026-12-07', $k->tanggalTerbaru());
         self::assertSame(['EUR', 'USD'], array_keys($k->semua()));
 
+        // Riwayat untuk grafik: satu nilai per tanggal yang punya kurs, manual didahulukan.
+        $r = new Kurs($db, $t);
+        self::assertSame(['2026-12-04' => 16_100.0, '2026-12-07' => 16_400.0], $r->riwayat('USD', '2026-12-01', '2026-12-08'));
+        self::assertSame([], $r->riwayat('IDR', '2026-12-01', '2026-12-08'));
+        self::assertSame(16_100.0, $r->keRupiah('USD', '2026-12-06')['nilai'], 'Minggu memakai kurs Jumat dari tembolok riwayat');
+        self::assertNull($r->keRupiah('USD', '2026-12-02'), 'sebelum kurs pertama');
+
         self::assertFalse((new Kurs(null))->tersedia());
         self::assertNull((new Kurs(new Adapter(['driver' => 'Pdo_Sqlite', 'database' => ':memory:'])))->keRupiah('USD'), 'tabel belum dipasang');
     }
