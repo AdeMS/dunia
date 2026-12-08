@@ -6,9 +6,20 @@ Dipakai antara lain oleh [Uang AdeMS](https://github.com/AdeMS/uang) untuk akun 
 - **Daftar mata uang ISO 4217** yang masih berlaku (156 mata uang) dengan nama bahasa Indonesia, simbol, dan jumlah
   angka desimal. Datanya dari [Unicode CLDR](https://cldr.unicode.org/) lewat paket
   [symfony/intl](https://symfony.com/doc/current/components/intl.html) (lisensi MIT), jadi tidak butuh database.
-- **Kurs harian** semua mata uang terhadap rupiah, disimpan di database tersendiri. Sumber otomatisnya
-  [Frankfurter](https://frankfurter.dev), layanan terbuka untuk kurs acuan Bank Sentral Eropa (sekitar 30 mata uang
-  utama, termasuk rupiah; terbit setiap hari kerja). Kurs antara dua mata uang lain dihitung lewat rupiah.
+- **Kurs harian** semua mata uang terhadap rupiah, disimpan di database tersendiri, dari dua sumber otomatis:
+  1. **Bank Indonesia**: kurs transaksi BI (sekitar 25 mata uang) lewat layanan web
+     [wskursbi.asmx](https://www.bi.go.id/biwebservice/wskursbi.asmx). Yang disimpan adalah **kurs tengah**
+     = (kurs jual + kurs beli) / 2, per 1 satuan (JPY ditulis BI per 100 yen, disimpan per 1 yen).
+  2. **[Frankfurter](https://frankfurter.dev)**: kurs acuan Bank Sentral Eropa (sekitar 30 mata uang utama), sebagai
+     cadangan bila BI tidak menjawab dan untuk mata uang yang tidak ada di BI.
+
+  Keduanya terbit setiap hari kerja; Sabtu, Minggu, dan hari libur memakai kurs hari kerja sebelumnya. Kurs antara dua
+  mata uang lain dihitung lewat rupiah.
+
+  Layanan web BI adalah layanan lama yang tidak didokumentasikan resmi dan kadang menolak akses. Karena itu Dunia hanya
+  meminta **satu kali per tanggal** (tanggal yang sudah tersimpan tidak diminta lagi kecuali `--ulang`), memakai nama
+  klien yang jujur, dan tetap berjalan
+  dengan Frankfurter bila BI menolak.
 
 ## Kenapa database tersendiri?
 
@@ -56,7 +67,7 @@ sengaja **tidak** ikut `php dapur pasang`, karena tidak berada di database websi
 |---|---|
 | `vendor/bin/dunia info` | pengaturan, tanggal kurs terbaru, contoh kurs |
 | `vendor/bin/dunia pasang [--periksa] [--ya]` | membuat tabel di database Dunia (koneksi penulis) |
-| `vendor/bin/dunia kurs [--tanggal=YYYY-MM-DD] [--hari=N]` | mengambil dan menyimpan kurs (paling banyak 31 hari) |
+| `vendor/bin/dunia kurs [--tanggal=YYYY-MM-DD] [--hari=N] [--ulang]` | mengambil dan menyimpan kurs (paling banyak 31 hari); tanggal yang sudah tersimpan dilewati kecuali `--ulang` |
 | `vendor/bin/dunia hitung <jumlah> <dari> <ke> [--tanggal=YYYY-MM-DD]` | mis. `hitung 100 USD IDR` |
 
 ## Memakai di modul lain
@@ -73,7 +84,8 @@ $mataUang->untukPemilih();                           // mata uang yang sering di
 ```
 
 Kurs untuk satu tanggal adalah kurs terakhir **pada atau sebelum** tanggal itu, jadi hari libur memakai kurs hari kerja
-sebelumnya. Bila satu tanggal punya beberapa sumber, kurs `manual` menang atas `frankfurter`.
+sebelumnya. Bila satu tanggal punya beberapa sumber, urutannya `manual`, lalu `bi`, lalu `frankfurter`. Sumber yang
+diambil `dunia kurs` bisa dipilih lewat `'dunia' => ['sumber' => ['bi', 'frankfurter']]`.
 
 ## Lisensi
 
