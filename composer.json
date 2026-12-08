@@ -1,0 +1,50 @@
+{
+    "name": "adems/dunia",
+    "description": "Dunia AdeMS: data rujukan bersama untuk modul Dapur AdeMS, yaitu daftar mata uang ISO 4217 dan kurs harian",
+    "type": "library",
+    "license": "BSD-3-Clause",
+    "keywords": [
+        "dapur",
+        "adems",
+        "laminas",
+        "mezzio",
+        "mata uang",
+        "kurs"
+    ],
+    "homepage": "https://www.adems.id",
+    "authors": [
+        {
+            "name": "Ade M Saragih",
+            "homepage": "https://www.adems.id"
+        }
+    ],
+    "require": {
+        "php": "~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0",
+        "adems/dapur-database": "^1.1",
+        "laminas/laminas-db": "^2.22",
+        "psr/container": "^1.1 || ^2.0",
+        "symfony/intl": "^7.4"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5"
+    },
+    "suggest": {
+        "ext-curl": "Mengambil kurs dari internet (tanpa curl dipakai file_get_contents)"
+    },
+    "autoload": {
+        "psr-4": {
+            "AdeMS\\Dunia\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "AdeMS\\Dunia\\Test\\": "test/"
+        }
+    },
+    "bin": [
+        "bin/dunia"
+    ],
+    "scripts": {
+        "test": "phpunit"
+    }
+}
