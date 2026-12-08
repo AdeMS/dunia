@@ -18,6 +18,16 @@ final class PenulisKurs
         $this->tabel = $db->getPlatform()->quoteIdentifier($t->kurs);
     }
 
+    /** Apakah tanggal itu sudah punya kurs dari sumber itu. */
+    public function ada(string $tanggal, string $sumber): bool
+    {
+        foreach ($this->db->query("SELECT 1 FROM {$this->tabel} WHERE tanggal = ? AND sumber = ? LIMIT 1", [$tanggal, $sumber]) as $r) {
+            return true;
+        }
+
+        return false;
+    }
+
     /**
      * @param array<string, float> $kurs kode => rupiah untuk 1 satuan
      * @return int jumlah kurs yang disimpan
