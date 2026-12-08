@@ -70,6 +70,18 @@ sengaja **tidak** ikut `php dapur pasang`, karena tidak berada di database websi
 | `vendor/bin/dunia kurs [--tanggal=YYYY-MM-DD] [--hari=N] [--ulang]` | mengambil dan menyimpan kurs (paling banyak 31 hari); tanggal yang sudah tersimpan dilewati kecuali `--ulang` |
 | `vendor/bin/dunia hitung <jumlah> <dari> <ke> [--tanggal=YYYY-MM-DD]` | mis. `hitung 100 USD IDR` |
 
+## Pemeriksaan server
+
+Dengan [adems/dapur-database](https://github.com/AdeMS/dapur-database) 1.2 dan Dapur AdeMS 2.15, perintah
+`php dapur periksa` ikut memeriksa Dunia di website yang memuat modul ini:
+
+- `'dunia' => ['database']` sudah diatur (tanpa itu, peringatan: konversi hanya memakai kurs manual);
+- database kurs bisa disambungkan dan tabel kurs sudah dipasang (`vendor/bin/dunia pasang`);
+- kurs terbaru tidak lebih tua dari 5 hari (akhir pekan dan libur panjang tidak ada kurs baru); bila lebih tua,
+  kemungkinan jadwal tugas `dunia kurs` tidak berjalan;
+- setiap sumber di `'sumber'` punya kurs yang tidak lebih tua dari 10 hari; sumber yang tertinggal mungkin menolak
+  permintaan atau berubah alamat.
+
 ## Memakai di modul lain
 
 ```php
