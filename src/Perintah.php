@@ -9,6 +9,7 @@ use AdeMS\Dapur\Database\Pemasang;
 use AdeMS\Dapur\Database\Perintah as PerintahPasang;
 use AdeMS\Dunia\Sumber\GagalAmbil;
 use AdeMS\Dunia\Sumber\SumberKurs;
+use AdeMS\Dunia\Sumber\TidakTerbit;
 use DateTimeImmutable;
 use Laminas\Db\Adapter\Adapter;
 use Throwable;
@@ -18,7 +19,8 @@ use Throwable;
  *
  *   info                              pengaturan dan kurs terbaru
  *   pasang [--periksa] [--ya]          buat tabel Dunia di database Dunia (koneksi penulis)
- *   kurs [--tanggal=YYYY-MM-DD] [--hari=N]   ambil kurs dari internet dan simpan (bawaan: hari ini saja)
+ *   kurs [--tanggal=YYYY-MM-DD] [--hari=N] [--ulang]   ambil kurs dari semua sumber (Bank Indonesia, Frankfurter)
+ *                                     dan simpan; tanggal lampau yang sudah tersimpan dilewati kecuali --ulang
  *   hitung <jumlah> <dari> <ke> [--tanggal=YYYY-MM-DD]   ubah jumlah antar mata uang, mis. hitung 100 USD IDR
  */
 final class Perintah
@@ -28,17 +30,22 @@ final class Perintah
 
     public const HARI_MAKS = 31;
 
+    /** @var list<SumberKurs> */
+    private readonly array $sumber;
+
     /**
+     * @param SumberKurs|list<SumberKurs> $sumber sumber kurs, urut prioritas
      * @param (callable(string): string)|null $tanya pertanyaan [y/N] di terminal untuk `pasang`
      */
     public function __construct(
         private readonly Pengaturan $atur,
         private readonly DaftarMataUang $mataUang,
-        private readonly SumberKurs $sumber,
+        SumberKurs|array $sumber,
         private $tanya = null,
         private readonly ?Adapter $tulis = null,
         private readonly ?Adapter $baca = null,
     ) {
+        $this->sumber = $sumber instanceof SumberKurs ? [$sumber] : array_values($sumber);
     }
 
     /** @param list<string> $argv argumen sesudah nama program */
@@ -76,7 +83,7 @@ final class Perintah
 
               vendor/bin/dunia info
               vendor/bin/dunia pasang [--periksa] [--ya]
-              vendor/bin/dunia kurs [--tanggal=YYYY-MM-DD] [--hari=N]
+              vendor/bin/dunia kurs [--tanggal=YYYY-MM-DD] [--hari=N] [--ulang]
               vendor/bin/dunia hitung <jumlah> <dari> <ke> [--tanggal=YYYY-MM-DD]
 
             TEKS;
@@ -94,6 +101,7 @@ final class Perintah
         }
         $kurs = $this->bacaKurs();
         printf("Database Dunia     : %s %s\n", (string) ($this->atur->database['driver'] ?? '?'), (string) ($this->atur->database['database'] ?? ''));
+        printf("Sumber kurs        : %s\n", implode(', ', array_map(static fn (SumberKurs $s): string => $s->nama(), $this->sumber)) ?: '-');
         printf("Tabel kurs         : %s\n", $kurs->tersedia() ? $this->atur->tabel->kurs : 'belum dipasang (jalankan: vendor/bin/dunia pasang)');
         if ($kurs->tersedia()) {
             printf("Kurs terbaru       : %s (%d mata uang)\n", $kurs->tanggalTerbaru() ?? 'belum ada', count($kurs->semua()));
@@ -134,27 +142,42 @@ final class Perintah
         }
 
         $penulis = new PenulisKurs($db, $this->atur->tabel);
-        $sudah   = [];
-        $gagal   = 0;
-        for ($i = 0; $i < $hari; $i++) {
-            $t = (new DateTimeImmutable($akhir))->modify("-{$i} days")->format('Y-m-d');
-            try {
-                $hasil = $this->sumber->ambil($t);
-            } catch (GagalAmbil $e) {
-                fwrite(STDERR, "{$t}: {$e->getMessage()}" . PHP_EOL);
-                $gagal++;
-                continue;
+        $ulang    = isset($opsi['ulang']);
+        $hariIni  = gmdate('Y-m-d');
+        $disimpan = 0;
+        $gagal    = 0;
+        foreach ($this->sumber as $sumber) {
+            $sudah = [];
+            for ($i = 0; $i < $hari; $i++) {
+                $t = (new DateTimeImmutable($akhir))->modify("-{$i} days")->format('Y-m-d');
+                // Tanggal lampau yang sudah tersimpan tidak ditanya lagi (sopan terhadap sumber).
+                if (! $ulang && $t < $hariIni && $penulis->ada($t, $sumber->nama())) {
+                    continue;
+                }
+                try {
+                    $hasil = $sumber->ambil($t);
+                } catch (TidakTerbit) {
+                    // Sabtu, Minggu, libur: bukan galat; pembaca kurs memakai hari kerja sebelumnya.
+                    printf("%s: %s tidak menerbitkan kurs (hari libur).\n", $t, $sumber->nama());
+                    continue;
+                } catch (GagalAmbil $e) {
+                    fwrite(STDERR, "{$t}: {$sumber->nama()}: {$e->getMessage()}" . PHP_EOL);
+                    $gagal++;
+                    // Sumber yang menolak atau tidak menjawab tidak ditanya lagi untuk tanggal lain.
+                    break;
+                }
+                // Hari libur dijawab dengan tanggal kerja sebelumnya: cukup disimpan sekali.
+                if (isset($sudah[$hasil['tanggal']])) {
+                    continue;
+                }
+                $sudah[$hasil['tanggal']] = true;
+                $n = $penulis->simpan($hasil['tanggal'], $sumber->nama(), $hasil['kurs']);
+                $disimpan++;
+                printf("%s: %d kurs dari %s disimpan.\n", $hasil['tanggal'], $n, $sumber->nama());
             }
-            // Hari libur mengembalikan tanggal kerja sebelumnya: cukup disimpan sekali.
-            if (isset($sudah[$hasil['tanggal']])) {
-                continue;
-            }
-            $sudah[$hasil['tanggal']] = true;
-            $n = $penulis->simpan($hasil['tanggal'], $this->sumber->nama(), $hasil['kurs']);
-            printf("%s: %d kurs dari %s disimpan.\n", $hasil['tanggal'], $n, $this->sumber->nama());
         }
 
-        return $gagal > 0 && $sudah === [] ? self::KELUAR_GAGAL : self::KELUAR_BERHASIL;
+        return $gagal > 0 && $disimpan === 0 ? self::KELUAR_GAGAL : self::KELUAR_BERHASIL;
     }
 
     /**
