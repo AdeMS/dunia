@@ -78,6 +78,41 @@ final class Kurs
         return $this->cache[$kunci] = ['nilai' => (float) $calon[0]['nilai'], 'tanggal' => substr($terbaru, 0, 10), 'sumber' => (string) $calon[0]['sumber']];
     }
 
+    /**
+     * Riwayat kurs satu mata uang dalam rentang tanggal (mis. untuk grafik): rupiah untuk 1 satuan pada setiap tanggal
+     * yang punya kurs, sumber diurutkan seperti keRupiah(). Sekaligus mengisi tembolok keRupiah() untuk setiap hari dalam
+     * rentang itu (hari tanpa kurs memakai kurs sebelumnya), jadi nilai()/ubah() sesudahnya tidak membuka query lagi.
+     *
+     * @return array<string, float> 'YYYY-MM-DD' => rupiah, urut tanggal
+     */
+    public function riwayat(string $kode, string $dari, string $sampai): array
+    {
+        $kode = strtoupper($kode);
+        if ($kode === self::DASAR || ! $this->tersedia() || $dari > $sampai) {
+            return [];
+        }
+        // Kurs terakhir sebelum rentang (untuk hari-hari awal sebelum kurs pertama di rentang).
+        $sebelum = $this->keRupiah($kode, (new \DateTimeImmutable($dari))->modify('-1 day')->format('Y-m-d'));
+
+        $perTanggal = [];
+        foreach ($this->baris('SELECT tanggal, nilai, sumber FROM ' . $this->q() . ' WHERE kode = ? AND tanggal >= ? AND tanggal <= ?'
+            . ' ORDER BY tanggal', [$kode, $dari, $sampai]) as $b) {
+            $t = substr((string) $b['tanggal'], 0, 10);
+            if (! isset($perTanggal[$t]) || self::urutan((string) $b['sumber']) < self::urutan($perTanggal[$t]['sumber'])) {
+                $perTanggal[$t] = ['nilai' => (float) $b['nilai'], 'tanggal' => $t, 'sumber' => (string) $b['sumber']];
+            }
+        }
+
+        $berlaku = $sebelum;
+        for ($h = new \DateTimeImmutable($dari), $akhir = new \DateTimeImmutable($sampai); $h <= $akhir; $h = $h->modify('+1 day')) {
+            $t       = $h->format('Y-m-d');
+            $berlaku = $perTanggal[$t] ?? $berlaku;
+            $this->cache[$kode . '|' . $t] = $berlaku;
+        }
+
+        return array_map(static fn (array $k): float => $k['nilai'], $perTanggal);
+    }
+
     /** Berapa $ke untuk 1 $dari, pada atau sebelum $tanggal (null = terbaru); null bila salah satu belum punya kurs. */
     public function nilai(string $dari, string $ke, ?string $tanggal = null): ?float
     {
