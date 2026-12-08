@@ -31,6 +31,8 @@ return [
             'password' => '',
         ],
         // 'awalan_tabel' => '',
+        // 'sumber'       => ['bi', 'frankfurter'],  // urut prioritas; hapus salah satu untuk tidak memakainya
+        // 'bi'           => 'https://www.bi.go.id/biwebservice/wskursbi.asmx',
         // 'frankfurter'  => 'https://api.frankfurter.dev/v1',
         // 'batas_waktu'  => 20,
     ],
