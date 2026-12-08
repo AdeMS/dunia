@@ -22,7 +22,7 @@ final class KlienBiasa implements KlienHttp
                 CURLOPT_TIMEOUT        => $this->batasWaktu,
                 CURLOPT_CONNECTTIMEOUT => min(10, $this->batasWaktu),
                 CURLOPT_USERAGENT      => self::AGEN,
-                CURLOPT_HTTPHEADER     => ['Accept: application/json'],
+                CURLOPT_HTTPHEADER     => ['Accept: application/json, text/xml;q=0.9, */*;q=0.5'],
                 CURLOPT_FOLLOWLOCATION => true,
                 CURLOPT_MAXREDIRS      => 3,
             ]);
