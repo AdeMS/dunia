@@ -16,8 +16,11 @@ final class Kurs
 {
     public const DASAR = 'IDR';
 
-    /** Urutan sumber bila satu tanggal punya kurs dari beberapa sumber. */
-    public const SUMBER = ['manual', 'frankfurter'];
+    /**
+     * Urutan sumber bila satu tanggal punya kurs dari beberapa sumber: kurs manual, lalu Bank Indonesia (kurs tengah
+     * transaksi BI), lalu kurs acuan Bank Sentral Eropa lewat Frankfurter.
+     */
+    public const SUMBER = ['manual', 'bi', 'frankfurter'];
 
     /** @var array<string, array{nilai: float, tanggal: string, sumber: string}|null> */
     private array $cache = [];
