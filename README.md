@@ -1,7 +1,8 @@
 # Dunia AdeMS
 
-Data rujukan bersama untuk modul [Dapur AdeMS](https://github.com/AdeMS/dapur): **daftar mata uang** dan **kurs harian**.
-Dipakai antara lain oleh [Uang AdeMS](https://github.com/AdeMS/uang) untuk akun dalam mata uang asing.
+Data rujukan bersama untuk modul [Dapur AdeMS](https://github.com/AdeMS/dapur): **daftar mata uang**, **kurs harian**,
+dan **pencarian tempat** di peta. Dipakai antara lain oleh [Uang AdeMS](https://github.com/AdeMS/uang) untuk akun dalam
+mata uang asing, dan oleh Pasar AdeMS serta Kabel AdeMS untuk mencari tempat di peta.
 
 - **Daftar mata uang ISO 4217** yang masih berlaku (156 mata uang) dengan nama bahasa Indonesia, simbol, dan jumlah
   angka desimal. Datanya dari [Unicode CLDR](https://cldr.unicode.org/) lewat paket
@@ -20,6 +21,10 @@ Dipakai antara lain oleh [Uang AdeMS](https://github.com/AdeMS/uang) untuk akun 
   meminta **satu kali per tanggal** (tanggal yang sudah tersimpan tidak diminta lagi kecuali `--ulang`), memakai nama
   klien yang jujur, dan tetap berjalan
   dengan Frankfurter bila BI menolak.
+
+- **Pencarian tempat** (sejak 1.2): nama tempat atau alamat menjadi titik peta, dan sebaliknya alamat dan kota dari
+  satu titik, lewat [Nominatim](https://nominatim.org/) (data [OpenStreetMap](https://www.openstreetmap.org/copyright)).
+  Lihat [Pencarian tempat](#pencarian-tempat).
 
 ## Kenapa database tersendiri?
 
@@ -98,6 +103,47 @@ $mataUang->untukPemilih();                           // mata uang yang sering di
 Kurs untuk satu tanggal adalah kurs terakhir **pada atau sebelum** tanggal itu, jadi hari libur memakai kurs hari kerja
 sebelumnya. Bila satu tanggal punya beberapa sumber, urutannya `manual`, lalu `bi`, lalu `frankfurter`. Sumber yang
 diambil `dunia kurs` bisa dipilih lewat `'dunia' => ['sumber' => ['bi', 'frankfurter']]`.
+
+## Pencarian tempat
+
+Modul lain membuat pencari tempat lewat `PabrikTempat`, lalu memanggilnya dari server (bukan dari browser), sehingga
+tembolok dan pembatas laju berlaku untuk seluruh website:
+
+```php
+use AdeMS\Dunia\Tempat\PabrikTempat;
+
+$tempat = PabrikTempat::dari($container, 'PasarAdeMS/1.3', [], 'toko.contoh.com'); // null bila dimatikan
+$tempat->cari('Sun Plaza Medan', $dekat);     // daftar: nama, keterangan, x, y, kotak, alamat, kota
+$tempat->dariTitik(3.5952, 98.6722);          // satu tempat di sekitar titik itu, atau null
+```
+
+`alamat` berisi jalan dan nomornya, desa/kelurahan, dan kecamatan (mis. "Jalan Kediri No. 7, Madras Hulu, Medan
+Polonia"); `kota` berisi kota atau kabupaten (mis. "Kota Medan"). Keduanya boleh kosong.
+
+Aturan pemakaian server Nominatim umum (https://operations.osmfoundation.org/policies/nominatim/) dipatuhi:
+
+- jawaban disimpan 7 hari di `data/cache/dunia-tempat/` folder inti (titik dibulatkan ke sekitar satu meter);
+- permintaan ke Nominatim diberi jarak paling sedikit 1,1 detik untuk semua user sekaligus;
+- aplikasi memperkenalkan diri lewat User-Agent (nama aplikasi dan kontak atau alamat website) dan Referer;
+- halaman tidak boleh mencari pada setiap ketikan; cari saat user menekan Enter atau tombol cari.
+
+Pengaturan (semua pilihan), di `config/autoload/*.php` inti atau website:
+
+```php
+'dunia' => ['tempat' => [
+    'aktif'        => true,                                   // false = pencarian tempat dimatikan
+    'alamat'       => 'https://nominatim.contoh.com/search',  // server Nominatim sendiri (pemakaian berat)
+    'alamat_balik' => 'https://nominatim.contoh.com/reverse', // bawaan diturunkan dari 'alamat'
+    'negara'       => 'id',                                   // kode negara dipisah koma; '' = seluruh dunia
+    'bahasa'       => 'id',
+    'kontak'       => 'admin@contoh.com',                     // pengenal aplikasi untuk layanan luar
+    'folder'       => '/path/ke/tembolok',                    // bawaan data/cache/dunia-tempat
+]],
+```
+
+Pencari lain (server sendiri, penyedia berbayar) cukup menerapkan `AdeMS\Dunia\Tempat\PencariTempat` dan
+didaftarkan sebagai layanan `PencariTempat::class` di container; `PabrikTempat` memakainya lebih dulu. Butuh ekstensi
+PHP `curl`.
 
 ## Lisensi
 
