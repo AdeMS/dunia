@@ -35,5 +35,13 @@ return [
         // 'bi'           => 'https://www.bi.go.id/biwebservice/wskursbi.asmx',
         // 'frankfurter'  => 'https://api.frankfurter.dev/v1',
         // 'batas_waktu'  => 20,
+
+        // Pencarian tempat di peta (Pasar, Kabel): Nominatim/OpenStreetMap. Semua pilihan; lihat README.
+        // 'tempat' => [
+        //     'aktif'  => false,                                  // matikan pencarian tempat
+        //     'alamat' => 'https://nominatim.contoh.com/search',  // server Nominatim sendiri
+        //     'negara' => 'id',                                   // kode negara dipisah koma; '' = seluruh dunia
+        //     'kontak' => 'admin@contoh.com',                     // pengenal aplikasi untuk layanan luar
+        // ],
     ],
 ];
