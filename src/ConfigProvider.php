@@ -7,7 +7,8 @@ namespace AdeMS\Dunia;
 /**
  * Layanan Dunia untuk modul lain: DaftarMataUang (selalu ada) dan Kurs (butuh 'dunia' => ['database']). Tidak ada
  * halaman dan tidak ada tabel di database website; tabel kurs dipasang dengan `vendor/bin/dunia pasang`. Ikut
- * mendaftarkan pemeriksaan untuk `php dapur periksa`.
+ * mendaftarkan pemeriksaan untuk `php dapur periksa`. Pencari tempat dibuat modul lewat Tempat\PabrikTempat (tidak
+ * didaftarkan di sini agar layanan PencariTempat::class tetap bebas diisi pencari sendiri).
  */
 final class ConfigProvider
 {
