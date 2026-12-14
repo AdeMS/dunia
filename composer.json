@@ -1,6 +1,6 @@
 {
     "name": "adems/dunia",
-    "description": "Dunia AdeMS: data rujukan bersama untuk modul Dapur AdeMS, yaitu daftar mata uang ISO 4217 dan kurs harian",
+    "description": "Dunia AdeMS: data rujukan bersama untuk modul Dapur AdeMS, yaitu daftar mata uang ISO 4217, kurs harian, dan pencarian tempat di peta",
     "type": "library",
     "license": "BSD-3-Clause",
     "keywords": [
@@ -9,7 +9,9 @@
         "laminas",
         "mezzio",
         "mata uang",
-        "kurs"
+        "kurs",
+        "nominatim",
+        "openstreetmap"
     ],
     "homepage": "https://www.adems.id",
     "authors": [
@@ -39,7 +41,7 @@
         "phpunit/phpunit": "^11.5"
     },
     "suggest": {
-        "ext-curl": "Mengambil kurs dari internet (tanpa curl dipakai file_get_contents)"
+        "ext-curl": "Mengambil kurs dari internet (tanpa curl dipakai file_get_contents) dan pencarian tempat (wajib curl)"
     },
     "autoload": {
         "psr-4": {
