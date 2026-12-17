@@ -15,7 +15,7 @@ use Closure;
  * User-Agent. Kelas ini hanya mengirim satu permintaan per panggilan; pembatas laju dan tembolok ada di
  * TempatTersimpan, dan halaman baru mencari sesudah user menekan Enter (atau berhenti mengetik sejenak).
  */
-final class Nominatim implements PencariTempat
+final class Nominatim implements PencariTempat, PencariBatas
 {
     public const ALAMAT = 'https://nominatim.openstreetmap.org/search';
     public const JUMLAH = 6;
@@ -43,6 +43,48 @@ final class Nominatim implements PencariTempat
     ) {
         $this->ambil       = $ambil ?? static fn (string $url, array $kepala): array => self::ambilCurl($url, $kepala, $batasWaktu);
         $this->alamatBalik = $alamatBalik !== '' ? $alamatBalik : self::turunkanBalik($alamat);
+    }
+
+    /** Ketelitian batas wilayah (derajat): makin besar makin sedikit titiknya. Sekitar 50 m. */
+    public const KETELITIAN_BATAS = 0.0005;
+
+    public function batas(string $nama): array
+    {
+        $q = [
+            'q'                 => $nama,
+            'format'            => 'jsonv2',
+            'limit'             => self::JUMLAH,
+            'accept-language'   => $this->bahasa,
+            'polygon_geojson'   => 1,
+            'polygon_threshold' => self::KETELITIAN_BATAS,
+            'dedupe'            => 1,
+        ];
+        if ($this->negara !== '') {
+            $q['countrycodes'] = $this->negara;
+        }
+        $data = $this->minta($this->alamat, $q);
+        if (! array_is_list($data)) {
+            throw new GagalTempat('Jawaban layanan pencari tempat tidak terbaca.');
+        }
+        $hasil = [];
+        foreach ($data as $d) {
+            $g = is_array($d) && is_array($d['geojson'] ?? null) ? $d['geojson'] : null;
+            if ($g === null || ! in_array($g['type'] ?? '', ['Polygon', 'MultiPolygon'], true)) {
+                continue;
+            }
+            $nama  = (string) ($d['name'] ?? '');
+            $semua = (string) ($d['display_name'] ?? '');
+            $hasil[] = [
+                'nama'       => $nama !== '' ? $nama : $semua,
+                'keterangan' => mb_substr(ltrim((string) preg_replace('/^' . preg_quote($nama, '/') . ',?/u', '', $semua), ' ,'), 0, 200, 'UTF-8'),
+                'jenis'      => (string) ($d['addresstype'] ?? $d['type'] ?? ''),
+                'geometri'   => $g,
+                'urut'       => ($d['category'] ?? '') === 'boundary' ? 0 : 1,
+            ];
+        }
+        usort($hasil, static fn (array $a, array $b): int => $a['urut'] <=> $b['urut']);
+
+        return array_map(static fn (array $h): array => array_diff_key($h, ['urut' => 1]), $hasil);
     }
 
     public function cari(string $teks, ?array $dekat = null): array
