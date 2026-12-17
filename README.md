@@ -117,6 +117,20 @@ $tempat->cari('Sun Plaza Medan', $dekat);     // daftar: nama, keterangan, x, y,
 $tempat->dariTitik(3.5952, 98.6722);          // satu tempat di sekitar titik itu, atau null
 ```
 
+Pencari bawaan (Nominatim) juga bisa mengambil **batas wilayah** menurut namanya, mis. untuk menggambar region dari nama
+kota atau kabupaten. Periksa dulu apakah pencarinya mendukung:
+
+```php
+use AdeMS\Dunia\Tempat\PencariBatas;
+
+if ($tempat instanceof PencariBatas) {
+    $tempat->batas('Jakarta Pusat');   // daftar: nama, keterangan, jenis (city, regency, ...), geometri (GeoJSON)
+}
+```
+
+Hanya wilayah yang punya batas (Polygon atau MultiPolygon) yang dikembalikan, batas administrasi dulu. Batasnya sudah
+disederhanakan sekitar 50 m (`Nominatim::KETELITIAN_BATAS`) dan bisa berbeda sedikit dari batas resmi pemerintah.
+
 `alamat` berisi jalan dan nomornya, desa/kelurahan, dan kecamatan (mis. "Jalan Kediri No. 7, Madras Hulu, Medan
 Polonia"); `kota` berisi kota atau kabupaten (mis. "Kota Medan"). Keduanya boleh kosong.
 
