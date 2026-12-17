@@ -85,6 +85,36 @@ final class TempatTest extends TestCase
         self::assertSame('', $hasil[1]['alamat']);
     }
 
+    public function testBatasWilayahHanyaYangBerbatasDanAdministrasiDulu(): void
+    {
+        $terkirim = '';
+        $isi      = json_encode([
+            ['name' => 'Bekasi', 'display_name' => 'Bekasi, Jawa Barat, Indonesia', 'category' => 'place', 'addresstype' => 'city', 'geojson' => ['type' => 'Point', 'coordinates' => [107, -6]]],
+            ['name' => 'Kab Bekasi', 'display_name' => 'Kab Bekasi, Jawa Barat, Indonesia', 'category' => 'boundary', 'addresstype' => 'regency', 'geojson' => ['type' => 'MultiPolygon', 'coordinates' => [[[[1, 1], [2, 1], [2, 2], [1, 1]]]]]],
+            ['name' => 'Bekasi', 'display_name' => 'Bekasi, Jawa Barat, Indonesia', 'category' => 'landuse', 'addresstype' => 'city', 'geojson' => ['type' => 'Polygon', 'coordinates' => [[[1, 1], [2, 1], [2, 2], [1, 1]]]]],
+        ]);
+        $pencari  = new Nominatim('https://tempat.test/search', 'Agen', ambil: static function (string $url) use (&$terkirim, $isi): array {
+            $terkirim = $url;
+
+            return ['status' => 200, 'isi' => (string) $isi];
+        });
+        $hasil = $pencari->batas('Bekasi');
+        self::assertStringContainsString('polygon_geojson=1', $terkirim);
+        self::assertStringContainsString('polygon_threshold=', $terkirim);
+        self::assertSame(['Kab Bekasi', 'Bekasi'], array_column($hasil, 'nama'), 'Titik dibuang; batas administrasi dulu.');
+        self::assertSame(['regency', 'Jawa Barat, Indonesia'], [$hasil[0]['jenis'], $hasil[0]['keterangan']]);
+
+        $folder = sys_get_temp_dir() . '/batas-' . bin2hex(random_bytes(4));
+        $simpan = new TempatTersimpan($pencari, $folder, jeda: 0.0);
+        $simpan->batas('Bekasi');
+        $terkirim = '';
+        self::assertCount(2, $simpan->batas('bekasi'), 'Dari tembolok.');
+        self::assertSame('', $terkirim);
+        array_map('unlink', glob($folder . '/*.json') ?: []);
+        @unlink($folder . '/.giliran');
+        @rmdir($folder);
+    }
+
     public function testAlamatDariTitik(): void
     {
         $terkirim = '';
