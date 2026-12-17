@@ -14,7 +14,7 @@ namespace AdeMS\Dunia\Tempat;
  *
  * Folder tembolok tidak berisi data pribadi selain teks dan titik yang dicari.
  */
-final class TempatTersimpan implements PencariTempat
+final class TempatTersimpan implements PencariTempat, PencariBatas
 {
     public function __construct(
         private readonly PencariTempat $dalam,
@@ -33,6 +33,18 @@ final class TempatTersimpan implements PencariTempat
         $kunci = sha1(mb_strtolower($teks, 'UTF-8') . '|' . ($bulat === null ? '' : implode(',', $bulat)));
 
         $hasil = $this->simpanan($kunci, fn (): array => ['isi' => $this->dalam->cari($teks, $bulat)]);
+
+        return is_array($hasil) ? $hasil : [];
+    }
+
+    /** @throws GagalTempat bila pencari di dalamnya tidak bisa mencari batas wilayah */
+    public function batas(string $nama): array
+    {
+        if (! $this->dalam instanceof PencariBatas) {
+            throw new GagalTempat('Pencari tempat ini tidak bisa mengambil batas wilayah.');
+        }
+        $dalam = $this->dalam;
+        $hasil = $this->simpanan(sha1('batas|' . mb_strtolower(trim($nama), 'UTF-8')), static fn (): array => ['isi' => $dalam->batas($nama)]);
 
         return is_array($hasil) ? $hasil : [];
     }
